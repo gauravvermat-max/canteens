@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Reports - Canteen Manager</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div class="top-header">
+    <div class="d-flex align-items-center gap-2">
+        <a href="/dashboard.html" class="text-white me-1"><i class="fas fa-arrow-left"></i></a>
+        <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Reports & Analytics</h5>
+    </div>
+</div>
+
+<div class="page-content">
+
+    <!-- Period Filter -->
+    <div class="row g-2 mb-3">
+        <div class="col-7">
+            <select class="form-select" id="periodFilter" onchange="loadReports()">
+                <option value="today">Today</option>
+                <option value="week">Last 7 Days</option>
+                <option value="month" selected>This Month</option>
+            </select>
+        </div>
+        <div class="col-5">
+            <select class="form-select" id="canteenFilter" onchange="loadReports()">
+                <option value="">All Canteens</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- ====================== CSV EXPORT SECTION ====================== -->
+    <div class="section-title"><i class="fas fa-file-csv me-2 text-orange"></i>Export Reports as CSV</div>
+    <div class="card mb-3">
+        <div class="card-body">
+            <!-- Export Canteen Selector -->
+            <div class="mb-3">
+                <label>Select Canteen</label>
+                <select class="form-select" id="exportCanteen">
+                    <option value="">All Canteens</option>
+                </select>
+            </div>
+            <!-- Export Tabs -->
+            <ul class="nav nav-pills nav-fill mb-3" id="exportTabs">
+                <li class="nav-item">
+                    <button class="nav-link active" onclick="setExportPeriod('today',this)">
+                        <i class="fas fa-calendar-day me-1"></i>Daily
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" onclick="setExportPeriod('week',this)">
+                        <i class="fas fa-calendar-week me-1"></i>Weekly
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" onclick="setExportPeriod('month',this)">
+                        <i class="fas fa-calendar-alt me-1"></i>Monthly
+                    </button>
+                </li>
+            </ul>
+            <!-- Export Buttons -->
+            <div class="row g-2">
+                <div class="col-12">
+                    <button class="btn btn-success w-100" onclick="downloadCSV('sales')">
+                        <i class="fas fa-download me-2"></i>Sales Report (Orders & Revenue)
+                    </button>
+                </div>
+                <div class="col-12">
+                    <button class="btn btn-warning w-100 text-dark" onclick="downloadCSV('items')">
+                        <i class="fas fa-utensils me-2"></i>Item-wise Sales Report
+                    </button>
+                </div>
+                <div class="col-12">
+                    <button class="btn btn-danger w-100" onclick="downloadCSV('dues')">
+                        <i class="fas fa-file-invoice-dollar me-2"></i>Dues Report (All Pending)
+                    </button>
+                </div>
+            </div>
+            <div class="text-muted mt-2" style="font-size:12px;">
+                <i class="fas fa-info-circle me-1"></i>Opens directly in Excel / Google Sheets
+            </div>
+        </div>
+    </div>
+    <!-- ================================================================ -->
+
+    <!-- Sales Summary Cards -->
+    <div class="section-title"><i class="fas fa-rupee-sign me-2 text-orange"></i>Sales Summary</div>
+    <div class="row g-2 mb-3" id="salesStats">
+        <div class="col-12 empty-state"><i class="fas fa-spinner fa-spin"></i></div>
+    </div>
+
+    <!-- Sales by Canteen Chart -->
+    <div class="section-title"><i class="fas fa-chart-bar me-2 text-orange"></i>Sales by Canteen</div>
+    <div class="card mb-3">
+        <div class="card-body">
+            <canvas id="canteenChart" height="200"></canvas>
+        </div>
+    </div>
+
+    <!-- Daily Sales Chart -->
+    <div class="section-title"><i class="fas fa-chart-line me-2 text-orange"></i>Daily Sales Trend</div>
+    <div class="card mb-3">
+        <div class="card-body">
+            <canvas id="dailyChart" height="200"></canvas>
+        </div>
+    </div>
+
+    <!-- Top Selling Items -->
+    <div class="section-title"><i class="fas fa-fire me-2 text-orange"></i>Top Selling Items</div>
+    <div id="topItems">
+        <div class="empty-state"><i class="fas fa-spinner fa-spin"></i></div>
+    </div>
+
+    <!-- Due Report -->
+    <div class="section-title"><i class="fas fa-exclamation-circle me-2 text-orange"></i>Due Summary by Canteen</div>
+    <div id="dueReport">
+        <div class="empty-state"><i class="fas fa-spinner fa-spin"></i></div>
+    </div>
+
+    <!-- Over-Limit Alert -->
+    <div class="section-title"><i class="fas fa-exclamation-triangle me-2 text-orange"></i>Near / Over Credit Limit</div>
+    <div id="overLimitList">
+        <div class="empty-state"><i class="fas fa-spinner fa-spin"></i></div>
+    </div>
+
+</div>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+    <a href="/dashboard.html"><i class="fas fa-home"></i>Home</a>
+    <a href="/billing.html"><i class="fas fa-cash-register"></i>Billing</a>
+    <a href="/dues.html"><i class="fas fa-file-invoice-dollar"></i>Dues</a>
+    <a href="/menu.html"><i class="fas fa-utensils"></i>Menu</a>
+    <a href="/people.html"><i class="fas fa-users"></i>People</a>
+</nav>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/config.js"></script>
+<script src="/js/auth-check.js"></script>
+<script>
+let canteenChartInst = null;
+let dailyChartInst = null;
+
+let exportPeriod = 'today';
+
+async function init() {
+    const res = await api.get('/canteens');
+    const canteens = res?.data || [];
+
+    // Populate both filter dropdowns
+    const cf  = document.getElementById('canteenFilter');
+    const ecf = document.getElementById('exportCanteen');
+    canteens.forEach(c => {
+        cf.add(new Option(c.name, c.id));
+        ecf.add(new Option(c.name, c.id));
+    });
+    loadReports();
+}
+
+function setExportPeriod(period, btn) {
+    exportPeriod = period;
+    document.querySelectorAll('#exportTabs .nav-link').forEach(el => el.classList.remove('active'));
+    btn.classList.add('active');
+}
+
+function downloadCSV(type) {
+    const canteen_id = document.getElementById('exportCanteen').value;
+    const token = localStorage.getItem('token');
+    let url = `/api/reports/export?period=${exportPeriod}&type=${type}`;
+    if (canteen_id) url += `&canteen_id=${canteen_id}`;
+
+    // Use fetch to get the file with auth header, then trigger download
+    fetch(url, { headers: { 'Authorization': `Bearer ${token}` } })
+        .then(res => {
+            if (!res.ok) throw new Error('Export failed');
+            const disposition = res.headers.get('Content-Disposition') || '';
+            const match = disposition.match(/filename="?([^"]+)"?/);
+            const filename = match ? match[1] : `report_${type}_${exportPeriod}.csv`;
+            return res.blob().then(blob => ({ blob, filename }));
+        })
+        .then(({ blob, filename }) => {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(a.href);
+            showToast(`${filename} downloaded!`);
+        })
+        .catch(() => showToast('Export failed. Check server connection.', 'danger'));
+}
+
+async function loadReports() {
+    const period = document.getElementById('periodFilter').value;
+    const canteen = document.getElementById('canteenFilter').value;
+    let url = `/reports/sales?period=${period}`;
+    if (canteen) url += `&canteen_id=${canteen}`;
+
+    const [salesRes, dueRes] = await Promise.all([
+        api.get(url),
+        api.get('/reports/dues' + (canteen ? `?canteen_id=${canteen}` : ''))
+    ]);
+
+    if (salesRes?.success) renderSales(salesRes.data);
+    if (dueRes?.success) renderDues(dueRes.data);
+}
+
+function renderSales(data) {
+    const daily = data.daily || [];
+    const byCanteen = data.byCanteen || [];
+    const topItems = data.topItems || [];
+
+    // Summary stats
+    const totalOrders = daily.reduce((s, d) => s + parseInt(d.orders || 0), 0);
+    const totalSales = daily.reduce((s, d) => s + parseFloat(d.total || 0), 0);
+    const cashTotal = daily.reduce((s, d) => s + parseFloat(d.cash_total || 0), 0);
+    const dueTotal = daily.reduce((s, d) => s + parseFloat(d.due_total || 0), 0);
+
+    document.getElementById('salesStats').innerHTML = `
+        <div class="col-6"><div class="stat-card bg-orange py-2"><div class="stat-value">${formatCurrency(totalSales)}</div><div class="stat-label">Total Sales</div></div></div>
+        <div class="col-6"><div class="stat-card bg-blue py-2"><div class="stat-value">${totalOrders}</div><div class="stat-label">Total Orders</div></div></div>
+        <div class="col-6"><div class="stat-card bg-green py-2"><div class="stat-value">${formatCurrency(cashTotal)}</div><div class="stat-label">Cash Collected</div></div></div>
+        <div class="col-6"><div class="stat-card bg-red py-2"><div class="stat-value">${formatCurrency(dueTotal)}</div><div class="stat-label">Added to Due</div></div></div>
+    `;
+
+    // Canteen Chart
+    if (canteenChartInst) canteenChartInst.destroy();
+    const ctx1 = document.getElementById('canteenChart').getContext('2d');
+    canteenChartInst = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+            labels: byCanteen.map(c => c.canteen),
+            datasets: [{
+                label: 'Sales (₹)',
+                data: byCanteen.map(c => parseFloat(c.total)),
+                backgroundColor: ['#e67e22', '#27ae60', '#3498db', '#9b59b6'],
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { ticks: { callback: v => '₹' + v } }
+            }
+        }
+    });
+
+    // Daily Chart
+    if (dailyChartInst) dailyChartInst.destroy();
+    const ctx2 = document.getElementById('dailyChart').getContext('2d');
+    const sortedDaily = [...daily].sort((a, b) => new Date(a.date) - new Date(b.date));
+    dailyChartInst = new Chart(ctx2, {
+        type: 'line',
+        data: {
+            labels: sortedDaily.map(d => new Date(d.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })),
+            datasets: [{
+                label: 'Sales',
+                data: sortedDaily.map(d => parseFloat(d.total)),
+                borderColor: '#e67e22',
+                backgroundColor: 'rgba(230,126,34,0.1)',
+                tension: 0.4,
+                fill: true,
+                pointBackgroundColor: '#e67e22',
+                pointRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { ticks: { callback: v => '₹' + v } }
+            }
+        }
+    });
+
+    // Top Items
+    if (!topItems.length) {
+        document.getElementById('topItems').innerHTML =
+            '<div class="empty-state"><i class="fas fa-utensils"></i><br>No sales data.</div>';
+    } else {
+        const maxQty = topItems[0]?.qty || 1;
+        document.getElementById('topItems').innerHTML = `
+            <div class="card">
+                <div class="list-group list-group-flush">
+                    ${topItems.map((item, i) => `
+                    <div class="list-group-item px-3 py-2">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="fw-semibold">${i + 1}. ${item.item_name}</span>
+                            <span class="text-orange fw-bold">${formatCurrency(item.revenue)}</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="flex-grow-1 due-progress">
+                                <div class="due-progress-bar" style="width:${(item.qty/maxQty)*100}%;background:#e67e22;"></div>
+                            </div>
+                            <span class="text-muted" style="font-size:12px;">${item.qty} sold</span>
+                        </div>
+                    </div>`).join('')}
+                </div>
+            </div>`;
+    }
+}
+
+function renderDues(data) {
+    const summary = data.summary || [];
+    const overLimit = data.overLimit || [];
+
+    // Due by canteen
+    if (!summary.length) {
+        document.getElementById('dueReport').innerHTML =
+            '<div class="empty-state"><i class="fas fa-check-circle text-success"></i><br>No dues.</div>';
+    } else {
+        document.getElementById('dueReport').innerHTML = `
+            <div class="card mb-3">
+                <div class="list-group list-group-flush">
+                    ${summary.map(c => `
+                    <div class="list-group-item px-3 py-2">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="fw-bold">${c.canteen}</span>
+                            <span class="text-danger fw-bold">${formatCurrency(c.total_due)}</span>
+                        </div>
+                        <div class="d-flex justify-content-between text-muted" style="font-size:12px;">
+                            <span><i class="fas fa-chalkboard-teacher me-1"></i>Teachers: ${formatCurrency(c.teacher_due)}</span>
+                            <span><i class="fas fa-user-graduate me-1"></i>Students: ${formatCurrency(c.student_due)}</span>
+                        </div>
+                        <div class="text-muted" style="font-size:11px;">${c.people_with_due || 0} people with dues</div>
+                    </div>`).join('')}
+                </div>
+            </div>`;
+    }
+
+    // Over / Near limit
+    if (!overLimit.length) {
+        document.getElementById('overLimitList').innerHTML =
+            '<div class="empty-state"><i class="fas fa-check-circle text-success"></i><br>No one near credit limit.</div>';
+    } else {
+        document.getElementById('overLimitList').innerHTML = overLimit.map(p => {
+            const pct = Math.min(100, (p.total_due / p.credit_limit) * 100);
+            const color = pct >= 100 ? 'danger' : 'warning';
+            return `
+            <div class="card mb-2 border-${color}">
+                <div class="card-body py-2 px-3">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <span class="fw-bold">${p.name}</span>
+                            <span class="badge bg-${color} ms-1" style="font-size:9px;">${pct >= 100 ? 'OVER LIMIT' : 'NEAR LIMIT'}</span>
+                            <div class="text-muted" style="font-size:11px;">${p.canteen}</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="text-${color} fw-bold">${formatCurrency(p.total_due)}</div>
+                            <div class="text-muted" style="font-size:11px;">Limit: ${formatCurrency(p.credit_limit)}</div>
+                        </div>
+                    </div>
+                    <div class="due-progress mt-1">
+                        <div class="due-progress-bar" style="width:${pct}%;background:var(--${color});"></div>
+                    </div>
+                </div>
+            </div>`;
+        }).join('');
+    }
+}
+
+init();
+</script>
+</body>
+</html>

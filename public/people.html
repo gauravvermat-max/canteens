@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>People - Canteen Manager</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<div class="top-header">
+    <div class="d-flex align-items-center gap-2">
+        <a href="/dashboard.html" class="text-white me-1"><i class="fas fa-arrow-left"></i></a>
+        <h5 class="mb-0"><i class="fas fa-users me-2"></i>People</h5>
+    </div>
+    <button class="btn btn-sm text-white" style="background:rgba(255,255,255,0.2);" onclick="openAddModal()">
+        <i class="fas fa-plus"></i> Add
+    </button>
+</div>
+
+<div class="page-content">
+    <!-- Filters -->
+    <div class="row g-2 mb-3">
+        <div class="col-12">
+            <input type="text" class="form-control" id="searchInput" placeholder="&#xf002; Search name, dept, contact..." oninput="loadPeople()" style="font-family:'Segoe UI',FontAwesome,sans-serif;">
+        </div>
+        <div class="col-6">
+            <select class="form-select" id="canteenFilter" onchange="loadPeople()">
+                <option value="">All Canteens</option>
+            </select>
+        </div>
+        <div class="col-6">
+            <select class="form-select" id="typeFilter" onchange="loadPeople()">
+                <option value="">All Types</option>
+                <option value="teacher">Teachers</option>
+                <option value="student">Students</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="row g-2 mb-3" id="statsRow"></div>
+
+    <div id="peopleList">
+        <div class="empty-state"><i class="fas fa-spinner fa-spin"></i></div>
+    </div>
+</div>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+    <a href="/dashboard.html"><i class="fas fa-home"></i>Home</a>
+    <a href="/billing.html"><i class="fas fa-cash-register"></i>Billing</a>
+    <a href="/dues.html"><i class="fas fa-file-invoice-dollar"></i>Dues</a>
+    <a href="/menu.html"><i class="fas fa-utensils"></i>Menu</a>
+    <a href="/people.html" class="active"><i class="fas fa-users"></i>People</a>
+</nav>
+
+<!-- Add/Edit Modal -->
+<div class="modal fade" id="personModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header" style="background:var(--primary);color:white;">
+                <h5 class="modal-title" id="modalTitle">Add Person</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editId">
+                <div class="mb-3">
+                    <label>Canteen *</label>
+                    <select class="form-select" id="pCanteen"></select>
+                </div>
+                <div class="mb-3">
+                    <label>Full Name *</label>
+                    <input type="text" class="form-control" id="pName" placeholder="Enter full name">
+                </div>
+                <div class="mb-3">
+                    <label>Type *</label>
+                    <div class="d-flex gap-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="pType" id="typeStudent" value="student" checked>
+                            <label class="form-check-label" for="typeStudent"><i class="fas fa-user-graduate me-1"></i>Student</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="pType" id="typeTeacher" value="teacher">
+                            <label class="form-check-label" for="typeTeacher"><i class="fas fa-chalkboard-teacher me-1"></i>Teacher</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label>Department / Course</label>
+                    <input type="text" class="form-control" id="pDept" placeholder="e.g. B.Tech CSE Sem 3">
+                </div>
+                <div class="mb-3">
+                    <label>Contact Number</label>
+                    <input type="tel" class="form-control" id="pContact" placeholder="10-digit mobile number">
+                </div>
+                <div class="mb-3">
+                    <label>Credit Limit (₹)</label>
+                    <input type="number" class="form-control" id="pCreditLimit" value="500" min="0" step="100">
+                    <div class="form-text">Max due allowed before orders are blocked.</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="savePerson()">
+                    <i class="fas fa-save me-1"></i> Save
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Profile Modal -->
+<div class="modal fade" id="profileModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header" style="background:var(--dark);color:white;">
+                <h5 class="modal-title" id="profileName">Profile</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="profileBody"></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/config.js"></script>
+<script src="/js/auth-check.js"></script>
+<script>
+let allCanteens = [];
+
+async function init() {
+    const res = await api.get('/canteens');
+    allCanteens = res?.data || [];
+    const cf = document.getElementById('canteenFilter');
+    const pc = document.getElementById('pCanteen');
+    allCanteens.forEach(c => {
+        cf.add(new Option(c.name, c.id));
+        pc.add(new Option(c.name, c.id));
+    });
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('canteen')) cf.value = params.get('canteen');
+    loadPeople();
+}
+
+async function loadPeople() {
+    const canteen = document.getElementById('canteenFilter').value;
+    const type = document.getElementById('typeFilter').value;
+    const search = document.getElementById('searchInput').value.trim();
+    let url = '/people?';
+    if (canteen) url += `canteen_id=${canteen}&`;
+    if (type) url += `type=${type}&`;
+    if (search) url += `search=${encodeURIComponent(search)}&`;
+
+    const res = await api.get(url);
+    const people = res?.data || [];
+
+    const teachers = people.filter(p => p.type === 'teacher').length;
+    const students = people.filter(p => p.type === 'student').length;
+    const withDue = people.filter(p => parseFloat(p.total_due) > 0).length;
+    document.getElementById('statsRow').innerHTML = `
+        <div class="col-4"><div class="stat-card bg-blue py-2"><div class="stat-value">${teachers}</div><div class="stat-label">Teachers</div></div></div>
+        <div class="col-4"><div class="stat-card bg-purple py-2"><div class="stat-value">${students}</div><div class="stat-label">Students</div></div></div>
+        <div class="col-4"><div class="stat-card bg-red py-2"><div class="stat-value">${withDue}</div><div class="stat-label">With Dues</div></div></div>
+    `;
+
+    if (!people.length) {
+        document.getElementById('peopleList').innerHTML =
+            '<div class="empty-state"><i class="fas fa-users-slash"></i><br>No people found.</div>';
+        return;
+    }
+
+    document.getElementById('peopleList').innerHTML = people.map(p => {
+        const duePercent = Math.min(100, (p.total_due / p.credit_limit) * 100);
+        const dueColor = duePercent >= 80 ? '#e74c3c' : duePercent >= 50 ? '#f39c12' : '#27ae60';
+        return `
+        <div class="person-card" onclick="viewProfile(${p.id})">
+            <div class="person-avatar" style="background:${p.type==='teacher'?'#e74c3c':'#3498db'}">
+                ${p.name.charAt(0).toUpperCase()}
+            </div>
+            <div class="flex-grow-1">
+                <div class="fw-bold">${p.name}
+                    <span class="badge ${p.type==='teacher'?'bg-danger':'bg-primary'} ms-1" style="font-size:10px;">
+                        ${p.type==='teacher'?'Teacher':'Student'}
+                    </span>
+                </div>
+                <div class="text-muted" style="font-size:12px;">${p.department||'—'} &bull; ${p.canteen_name}</div>
+                ${parseFloat(p.total_due) > 0 ? `
+                <div class="mt-1">
+                    <div class="d-flex justify-content-between" style="font-size:11px;">
+                        <span class="text-danger fw-bold">Due: ${formatCurrency(p.total_due)}</span>
+                        <span class="text-muted">Limit: ${formatCurrency(p.credit_limit)}</span>
+                    </div>
+                    <div class="due-progress"><div class="due-progress-bar" style="width:${duePercent}%;background:${dueColor};"></div></div>
+                </div>` : '<div class="text-success" style="font-size:11px;"><i class="fas fa-check-circle me-1"></i>No dues</div>'}
+            </div>
+            <div class="d-flex flex-column gap-1">
+                ${p.contact ? `<button class="btn btn-whatsapp btn-sm" onclick="event.stopPropagation();sendWhatsApp('${p.contact}','${p.name}',${p.total_due})" title="Send WhatsApp reminder"><i class="fab fa-whatsapp"></i></button>` : ''}
+                <button class="btn btn-sm btn-outline-primary" onclick="event.stopPropagation();openEditModal(${p.id})"><i class="fas fa-edit"></i></button>
+                <button class="btn btn-sm btn-outline-danger" onclick="event.stopPropagation();deletePerson(${p.id},'${p.name}')"><i class="fas fa-trash"></i></button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+async function viewProfile(id) {
+    const res = await api.get(`/people/${id}`);
+    if (!res?.success) return;
+    const p = res.data;
+    document.getElementById('profileName').textContent = p.name;
+    const duesHtml = p.dues.length ? p.dues.map(d => `
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+            <div>
+                <div style="font-size:13px;">${formatDate(d.created_at)}</div>
+                <div class="text-muted" style="font-size:11px;">${d.notes||'Order'}</div>
+            </div>
+            <div class="text-end">
+                <div class="fw-bold">${formatCurrency(d.amount)}</div>
+                <span class="badge ${d.status==='paid'?'bg-success':d.status==='partial'?'bg-warning text-dark':'bg-danger'}">${d.status}</span>
+            </div>
+        </div>`).join('') : '<div class="text-muted text-center py-3">No due history</div>';
+
+    document.getElementById('profileBody').innerHTML = `
+        <div class="text-center mb-3">
+            <div class="person-avatar mx-auto mb-2" style="background:${p.type==='teacher'?'#e74c3c':'#3498db'};width:60px;height:60px;font-size:26px;">
+                ${p.name.charAt(0).toUpperCase()}
+            </div>
+            <span class="badge ${p.type==='teacher'?'bg-danger':'bg-primary'}">${p.type==='teacher'?'Teacher':'Student'}</span>
+        </div>
+        <div class="list-group list-group-flush mb-3">
+            <div class="list-group-item px-0"><i class="fas fa-building me-2 text-orange"></i><strong>Canteen:</strong> ${p.canteen_name}</div>
+            <div class="list-group-item px-0"><i class="fas fa-university me-2 text-orange"></i><strong>College:</strong> ${p.college}</div>
+            <div class="list-group-item px-0"><i class="fas fa-book me-2 text-orange"></i><strong>Dept:</strong> ${p.department||'—'}</div>
+            <div class="list-group-item px-0"><i class="fas fa-phone me-2 text-orange"></i><strong>Contact:</strong> ${p.contact||'—'}</div>
+            <div class="list-group-item px-0"><i class="fas fa-rupee-sign me-2 text-orange"></i><strong>Total Due:</strong> <span class="${parseFloat(p.total_due)>0?'text-danger fw-bold':''}">${formatCurrency(p.total_due)}</span></div>
+            <div class="list-group-item px-0"><i class="fas fa-credit-card me-2 text-orange"></i><strong>Credit Limit:</strong> ${formatCurrency(p.credit_limit)}</div>
+        </div>
+        ${p.contact && parseFloat(p.total_due)>0 ? `
+        <button class="btn btn-whatsapp w-100 mb-3" onclick="sendWhatsApp('${p.contact}','${p.name}',${p.total_due})">
+            <i class="fab fa-whatsapp me-2"></i>Send WhatsApp Reminder
+        </button>` : ''}
+        <div class="section-title">Due History</div>
+        ${duesHtml}
+    `;
+    new bootstrap.Modal(document.getElementById('profileModal')).show();
+}
+
+function openAddModal() {
+    document.getElementById('modalTitle').textContent = 'Add Person';
+    document.getElementById('editId').value = '';
+    document.getElementById('pName').value = '';
+    document.getElementById('pDept').value = '';
+    document.getElementById('pContact').value = '';
+    document.getElementById('pCreditLimit').value = '500';
+    document.getElementById('typeStudent').checked = true;
+    const cf = document.getElementById('canteenFilter').value;
+    if (cf) document.getElementById('pCanteen').value = cf;
+    new bootstrap.Modal(document.getElementById('personModal')).show();
+}
+
+async function openEditModal(id) {
+    const res = await api.get(`/people/${id}`);
+    if (!res?.success) return;
+    const p = res.data;
+    document.getElementById('modalTitle').textContent = 'Edit Person';
+    document.getElementById('editId').value = p.id;
+    document.getElementById('pCanteen').value = p.canteen_id;
+    document.getElementById('pName').value = p.name;
+    document.getElementById('pDept').value = p.department||'';
+    document.getElementById('pContact').value = p.contact||'';
+    document.getElementById('pCreditLimit').value = p.credit_limit;
+    document.querySelector(`input[name="pType"][value="${p.type}"]`).checked = true;
+    new bootstrap.Modal(document.getElementById('personModal')).show();
+}
+
+async function savePerson() {
+    const id = document.getElementById('editId').value;
+    const body = {
+        canteen_id: document.getElementById('pCanteen').value,
+        name: document.getElementById('pName').value.trim(),
+        type: document.querySelector('input[name="pType"]:checked').value,
+        department: document.getElementById('pDept').value.trim(),
+        contact: document.getElementById('pContact').value.trim(),
+        credit_limit: parseFloat(document.getElementById('pCreditLimit').value)
+    };
+    if (!body.canteen_id || !body.name) { showToast('Canteen and name are required.', 'danger'); return; }
+    const res = id ? await api.put(`/people/${id}`, body) : await api.post('/people', body);
+    if (res?.success) {
+        showToast(res.message);
+        bootstrap.Modal.getInstance(document.getElementById('personModal')).hide();
+        loadPeople();
+    } else showToast(res?.message || 'Error.', 'danger');
+}
+
+async function deletePerson(id, name) {
+    if (!confirm(`Delete "${name}"?`)) return;
+    const res = await api.delete(`/people/${id}`);
+    if (res?.success) { showToast(res.message); loadPeople(); }
+    else showToast(res?.message || 'Error.', 'danger');
+}
+
+init();
+</script>
+</body>
+</html>

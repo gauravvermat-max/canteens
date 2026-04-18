@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Billing - Canteen Manager</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="/css/style.css">
+<style>
+/* ── Searchable person selector ── */
+#personSearchWrapper {
+    position: relative;
+}
+#personSearchInput {
+    padding-right: 2.2rem;
+}
+#personClearBtn {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    color: #aaa;
+    font-size: 14px;
+    display: none;
+    background: none;
+    border: none;
+    padding: 0;
+    line-height: 1;
+}
+#personClearBtn:hover { color: #555; }
+#personDropdown {
+    display: none;
+    position: absolute;
+    z-index: 1050;
+    width: 100%;
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid #dee2e6;
+    border-radius: 0.375rem;
+    background: #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    margin-top: 2px;
+}
+#personDropdown .person-item {
+    padding: 9px 14px;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #f0f0f0;
+}
+#personDropdown .person-item:last-child { border-bottom: none; }
+#personDropdown .person-item:hover { background: #f8f9fa; }
+#personDropdown .person-item .due-amt { font-weight: 600; font-size: 13px; }
+#personDropdown .no-results {
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #aaa;
+    text-align: center;
+}
+</style>
+</head>
+<body>
+
+<div class="top-header">
+    <div class="d-flex align-items-center gap-2">
+        <a href="/dashboard.html" class="text-white me-1"><i class="fas fa-arrow-left"></i></a>
+        <h5 class="mb-0"><i class="fas fa-cash-register me-2"></i>New Order / Billing</h5>
+    </div>
+    <button class="btn btn-sm text-white" style="background:rgba(255,255,255,0.2);" onclick="clearCart()">
+        <i class="fas fa-trash"></i> Clear
+    </button>
+</div>
+
+<div class="page-content">
+
+    <!-- Step 1: Select Canteen -->
+    <div class="section-title"><span class="badge bg-orange me-2">1</span>Select Canteen</div>
+    <select class="form-select mb-3" id="canteenSelect" onchange="onCanteenChange()">
+        <option value="">-- Select Canteen --</option>
+    </select>
+
+    <!-- Step 2: Menu Items -->
+    <div id="menuSection" style="display:none;">
+        <div class="section-title"><span class="badge bg-orange me-2">2</span>Select Items</div>
+        <div class="mb-2">
+            <input type="text" class="form-control" id="itemSearch" placeholder="Search items..." oninput="renderMenuItems()">
+        </div>
+        <div id="categoryTabs" class="mb-2"></div>
+        <div id="menuItemsGrid" class="row g-2"></div>
+    </div>
+
+    <!-- Cart -->
+    <div id="cartSection" style="display:none;">
+        <div class="section-title"><span class="badge bg-orange me-2">3</span>Cart
+            <span class="badge bg-secondary ms-2" id="cartCount">0 items</span>
+        </div>
+        <div class="card mb-3">
+            <div class="card-body p-0">
+                <div id="cartItems" class="px-3"></div>
+                <div class="px-3 py-2 border-top d-flex justify-content-between align-items-center">
+                    <span class="fw-bold fs-5">Total</span>
+                    <span class="fw-bold fs-4 text-orange" id="cartTotal">₹0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 4: Payment -->
+        <div class="section-title"><span class="badge bg-orange me-2">4</span>Payment</div>
+        <div class="d-flex gap-2 mb-3">
+            <button class="btn flex-grow-1 py-3 fw-bold" id="btnCash" onclick="setPayment('cash')"
+                style="border:2px solid var(--secondary);background:white;color:var(--secondary);">
+                <i class="fas fa-money-bill-wave d-block mb-1" style="font-size:20px;"></i>Cash
+            </button>
+            <button class="btn flex-grow-1 py-3 fw-bold" id="btnDue" onclick="setPayment('due')"
+                style="border:2px solid #ddd;background:white;color:#666;">
+                <i class="fas fa-clock d-block mb-1" style="font-size:20px;"></i>Add to Due
+            </button>
+        </div>
+
+        <!-- Person (for due) — UPGRADED: searchable input -->
+        <div id="personSection" style="display:none;" class="mb-3">
+            <label class="form-label">Select Person (for due)</label>
+            <div id="personSearchWrapper" class="position-relative">
+                <input
+                    type="text"
+                    class="form-control"
+                    id="personSearchInput"
+                    placeholder="Search student or teacher..."
+                    autocomplete="off"
+                />
+                <button id="personClearBtn" title="Clear">&#x2715;</button>
+                <ul id="personDropdown" class="list-unstyled mb-0"></ul>
+            </div>
+            <!-- Hidden field that stores the selected person id -->
+            <input type="hidden" id="selectedPersonId" value="">
+            <div id="personDueInfo" class="mt-2"></div>
+        </div>
+
+        <!-- Place Order Button -->
+        <button class="btn btn-primary btn-lg w-100 mb-4" id="placeOrderBtn" onclick="placeOrder()">
+            <i class="fas fa-check-circle me-2"></i>Place Order
+        </button>
+    </div>
+
+</div>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+    <a href="/dashboard.html"><i class="fas fa-home"></i>Home</a>
+    <a href="/billing.html" class="active"><i class="fas fa-cash-register"></i>Billing</a>
+    <a href="/dues.html"><i class="fas fa-file-invoice-dollar"></i>Dues</a>
+    <a href="/menu.html"><i class="fas fa-utensils"></i>Menu</a>
+    <a href="/people.html"><i class="fas fa-users"></i>People</a>
+</nav>
+
+<!-- Receipt Modal -->
+<div class="modal fade" id="receiptModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="fas fa-check-circle me-2"></i>Order Placed!</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center" id="receiptBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" onclick="newOrder()">New Order</button>
+                <button type="button" class="btn btn-whatsapp" id="shareReceiptBtn">
+                    <i class="fab fa-whatsapp me-1"></i>Share Receipt
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/config.js"></script>
+<script src="/js/auth-check.js"></script>
+<script>
+let cart = [];
+let allMenuItems = [];
+let allPeople = [];
+let paymentType = 'cash';
+let activeCat = 'All';
+let lastOrderData = null;
+
+/* ─────────────────────────────────────────
+   Searchable Person Selector
+───────────────────────────────────────── */
+(function initPersonSearch() {
+    const input    = document.getElementById('personSearchInput');
+    const dropdown = document.getElementById('personDropdown');
+    const clearBtn = document.getElementById('personClearBtn');
+    const hiddenId = document.getElementById('selectedPersonId');
+
+    function renderDropdown(query) {
+        const q = (query || '').toLowerCase().trim();
+        const filtered = allPeople.filter(p =>
+            p.name.toLowerCase().includes(q) || p.type.toLowerCase().includes(q)
+        );
+        dropdown.innerHTML = '';
+
+        if (!filtered.length) {
+            dropdown.innerHTML = '<li class="no-results">No results found</li>';
+            dropdown.style.display = 'block';
+            return;
+        }
+
+        filtered.forEach(p => {
+            const li = document.createElement('li');
+            li.className = 'person-item';
+            const dueColor = p.total_due > 0 ? '#dc3545' : '#198754';
+            li.innerHTML = `
+                <span>
+                    <span class="fw-semibold">${p.name}</span>
+                    <small class="text-muted ms-1">(${p.type})</small>
+                </span>
+                <span class="due-amt" style="color:${dueColor};">₹${Number(p.total_due).toLocaleString('en-IN')}</span>
+            `;
+            li.addEventListener('click', () => selectPerson(p));
+            dropdown.appendChild(li);
+        });
+        dropdown.style.display = 'block';
+    }
+
+    function selectPerson(p) {
+        input.value     = `${p.name} (${p.type})`;
+        hiddenId.value  = p.id;
+        clearBtn.style.display = 'block';
+        dropdown.style.display = 'none';
+        showPersonDueInfo(p);
+    }
+
+    function clearSelection() {
+        input.value            = '';
+        hiddenId.value         = '';
+        clearBtn.style.display = 'none';
+        dropdown.style.display = 'none';
+        document.getElementById('personDueInfo').innerHTML = '';
+    }
+
+    input.addEventListener('input', () => {
+        hiddenId.value = '';                          // clear stale selection
+        clearBtn.style.display = input.value ? 'block' : 'none';
+        document.getElementById('personDueInfo').innerHTML = '';
+        renderDropdown(input.value);
+    });
+
+    input.addEventListener('focus', () => renderDropdown(input.value));
+
+    clearBtn.addEventListener('click', clearSelection);
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', e => {
+        if (!e.target.closest('#personSearchWrapper')) {
+            dropdown.style.display = 'none';
+        }
+    });
+
+    // Expose resetPersonSearch for use in newOrder / setPayment
+    window._resetPersonSearch = clearSelection;
+})();
+
+/* ─────────────────────────────────────────
+   App Logic
+───────────────────────────────────────── */
+async function init() {
+    const res = await api.get('/canteens');
+    const sel = document.getElementById('canteenSelect');
+    (res?.data || []).forEach(c => sel.add(new Option(c.name, c.id)));
+}
+
+async function onCanteenChange() {
+    const cid = document.getElementById('canteenSelect').value;
+    cart = [];
+    renderCart();
+    if (!cid) { document.getElementById('menuSection').style.display = 'none'; return; }
+
+    const [menuRes, peopleRes] = await Promise.all([
+        api.get(`/menu?canteen_id=${cid}`),
+        api.get(`/people?canteen_id=${cid}`)
+    ]);
+    allMenuItems = (menuRes?.data || []).filter(i => i.available);
+    allPeople    = peopleRes?.data || [];
+
+    // Reset person search when canteen changes
+    if (window._resetPersonSearch) window._resetPersonSearch();
+
+    // Build category tabs
+    const cats = ['All', ...new Set(allMenuItems.map(i => i.category))];
+    document.getElementById('categoryTabs').innerHTML = cats.map(c =>
+        `<span class="canteen-pill ${c===activeCat?'active':''}" onclick="setCat('${c}')">${c}</span>`
+    ).join('');
+
+    document.getElementById('menuSection').style.display = 'block';
+    renderMenuItems();
+}
+
+function setCat(cat) {
+    activeCat = cat;
+    document.querySelectorAll('#categoryTabs .canteen-pill').forEach(el => {
+        el.classList.toggle('active', el.textContent === cat);
+    });
+    renderMenuItems();
+}
+
+function renderMenuItems() {
+    const search = document.getElementById('itemSearch').value.toLowerCase();
+    let items = activeCat === 'All' ? allMenuItems : allMenuItems.filter(i => i.category === activeCat);
+    if (search) items = items.filter(i => i.name.toLowerCase().includes(search));
+
+    if (!items.length) {
+        document.getElementById('menuItemsGrid').innerHTML =
+            '<div class="col-12 text-muted text-center py-3">No items found.</div>';
+        return;
+    }
+    document.getElementById('menuItemsGrid').innerHTML = items.map(item => `
+        <div class="col-6">
+            <div class="menu-item-btn" onclick="addToCart(${item.id},'${item.name.replace(/'/g,"\\'")}',${item.price})">
+                <div class="item-name">${item.name}</div>
+                <div class="item-price">₹${parseFloat(item.price).toFixed(0)}</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function addToCart(id, name, price) {
+    const existing = cart.find(i => i.id === id);
+    if (existing) existing.qty++;
+    else cart.push({ id, name, price, qty: 1 });
+    renderCart();
+}
+
+function changeQty(id, delta) {
+    const idx = cart.findIndex(i => i.id === id);
+    if (idx === -1) return;
+    cart[idx].qty += delta;
+    if (cart[idx].qty <= 0) cart.splice(idx, 1);
+    renderCart();
+}
+
+function renderCart() {
+    const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+    document.getElementById('cartCount').textContent = cart.length + ' item' + (cart.length !== 1 ? 's' : '');
+    document.getElementById('cartTotal').textContent = formatCurrency(total);
+
+    if (!cart.length) {
+        document.getElementById('cartSection').style.display = 'none';
+        document.getElementById('cartItems').innerHTML = '';
+        return;
+    }
+    document.getElementById('cartSection').style.display = 'block';
+    document.getElementById('cartItems').innerHTML = cart.map(item => `
+        <div class="cart-item">
+            <div class="flex-grow-1">
+                <div class="fw-semibold">${item.name}</div>
+                <div class="text-orange fw-bold">₹${(item.price * item.qty).toFixed(0)}</div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-sm btn-outline-secondary" onclick="changeQty(${item.id},-1)" style="width:30px;height:30px;padding:0;">−</button>
+                <span class="fw-bold">${item.qty}</span>
+                <button class="btn btn-sm btn-outline-secondary" onclick="changeQty(${item.id},1)" style="width:30px;height:30px;padding:0;">+</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function setPayment(type) {
+    paymentType = type;
+    const btnCash = document.getElementById('btnCash');
+    const btnDue  = document.getElementById('btnDue');
+    if (type === 'cash') {
+        btnCash.style.cssText = 'border:2px solid var(--secondary);background:var(--secondary);color:white;';
+        btnDue.style.cssText  = 'border:2px solid #ddd;background:white;color:#666;';
+        document.getElementById('personSection').style.display = 'none';
+    } else {
+        btnDue.style.cssText  = 'border:2px solid var(--warning);background:var(--warning);color:white;';
+        btnCash.style.cssText = 'border:2px solid #ddd;background:white;color:#666;';
+        document.getElementById('personSection').style.display = 'block';
+        // focus the search box for quick typing
+        setTimeout(() => document.getElementById('personSearchInput').focus(), 50);
+    }
+}
+
+// Called by the searchable selector when a person is picked
+function showPersonDueInfo(person) {
+    if (!person) { document.getElementById('personDueInfo').innerHTML = ''; return; }
+    const pct   = Math.min(100, (person.total_due / person.credit_limit) * 100);
+    const color = pct >= 80 ? 'danger' : pct >= 50 ? 'warning' : 'success';
+    const barColor = color === 'warning' ? 'var(--warning)' : color === 'danger' ? 'var(--danger)' : 'var(--secondary)';
+    document.getElementById('personDueInfo').innerHTML = `
+        <div class="alert alert-${color} py-2">
+            <div class="d-flex justify-content-between">
+                <span>Current Due: <strong>${formatCurrency(person.total_due)}</strong></span>
+                <span>Limit: <strong>${formatCurrency(person.credit_limit)}</strong></span>
+            </div>
+            <div class="due-progress mt-1">
+                <div class="due-progress-bar" style="width:${pct}%;background:${barColor};"></div>
+            </div>
+        </div>`;
+}
+
+async function placeOrder() {
+    if (!cart.length) { showToast('Add items to cart first.', 'warning'); return; }
+    const cid = document.getElementById('canteenSelect').value;
+    if (!cid) { showToast('Select a canteen first.', 'warning'); return; }
+
+    let personId = null;
+    if (paymentType === 'due') {
+        personId = document.getElementById('selectedPersonId').value;
+        if (!personId) { showToast('Select a person for due payment.', 'warning'); return; }
+    }
+
+    const btn = document.getElementById('placeOrderBtn');
+    btn.disabled  = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
+
+    const items = cart.map(i => ({ menu_item_id: i.id, name: i.name, price: i.price, quantity: i.qty }));
+    const res   = await api.post('/orders', { canteen_id: cid, person_id: personId, items, payment_type: paymentType });
+
+    btn.disabled  = false;
+    btn.innerHTML = '<i class="fas fa-check-circle me-2"></i>Place Order';
+
+    if (res?.success) {
+        lastOrderData = res;
+        showReceipt(res, personId);
+    } else {
+        showToast(res?.message || 'Order failed.', 'danger');
+    }
+}
+
+function showReceipt(res, personId) {
+    const person  = allPeople.find(p => p.id == personId);
+    const canteen = document.getElementById('canteenSelect').options[document.getElementById('canteenSelect').selectedIndex].text;
+    const itemsHtml = cart.map(i => `
+        <div class="d-flex justify-content-between py-1">
+            <span>${i.name} x${i.qty}</span>
+            <span>₹${(i.price * i.qty).toFixed(0)}</span>
+        </div>`).join('');
+    const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+
+    document.getElementById('receiptBody').innerHTML = `
+        <div class="fw-bold fs-5 mb-1">${canteen}</div>
+        <div class="text-muted mb-3" style="font-size:13px;">${new Date().toLocaleString('en-IN')}</div>
+        <div class="text-start border rounded p-3 mb-3">${itemsHtml}
+            <hr class="my-2">
+            <div class="d-flex justify-content-between fw-bold">
+                <span>Total</span><span class="text-orange">₹${total.toFixed(0)}</span>
+            </div>
+        </div>
+        <span class="badge ${paymentType==='cash'?'bg-success':'bg-warning text-dark'} fs-6">
+            ${paymentType==='cash'?'PAID — CASH':'ADDED TO DUE'}
+        </span>
+        ${person ? `<div class="mt-2 text-muted">For: <strong>${person.name}</strong></div>` : ''}
+    `;
+
+    // WhatsApp share
+    const shareBtn = document.getElementById('shareReceiptBtn');
+    if (person?.contact) {
+        shareBtn.style.display = '';
+        shareBtn.onclick = () => {
+            const msg   = encodeURIComponent(`Receipt from ${canteen}\n${cart.map(i=>i.name+' x'+i.qty+' = ₹'+(i.price*i.qty).toFixed(0)).join('\n')}\nTotal: ₹${total.toFixed(0)}\nPayment: ${paymentType.toUpperCase()}`);
+            const phone = '91' + person.contact.replace(/\D/g,'').slice(-10);
+            window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+        };
+    } else {
+        shareBtn.style.display = 'none';
+    }
+
+    new bootstrap.Modal(document.getElementById('receiptModal')).show();
+}
+
+function newOrder() {
+    cart = [];
+    renderCart();
+    document.getElementById('canteenSelect').value = '';
+    document.getElementById('menuSection').style.display = 'none';
+    if (window._resetPersonSearch) window._resetPersonSearch();
+    setPayment('cash');
+}
+
+function clearCart() {
+    if (cart.length && confirm('Clear all cart items?')) { cart = []; renderCart(); }
+}
+
+init();
+setPayment('cash');
+</script>
+</body>
+</html>

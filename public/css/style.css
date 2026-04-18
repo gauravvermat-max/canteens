@@ -1,0 +1,249 @@
+/* ============================================
+   CANTEEN MANAGEMENT SYSTEM - Global Styles
+   Mobile-First Design
+   ============================================ */
+
+:root {
+    --primary: #e67e22;
+    --primary-dark: #d35400;
+    --secondary: #27ae60;
+    --danger: #e74c3c;
+    --warning: #f39c12;
+    --info: #3498db;
+    --dark: #2c3e50;
+    --light-bg: #f4f6f8;
+    --card-shadow: 0 2px 12px rgba(0,0,0,0.10);
+    --border-radius: 12px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    background: var(--light-bg);
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 15px;
+    color: #333;
+    padding-bottom: 70px; /* space for bottom nav */
+}
+
+/* ---- TOP HEADER ---- */
+.top-header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    padding: 14px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.top-header h5 { margin: 0; font-weight: 700; font-size: 17px; }
+.top-header .badge { font-size: 12px; }
+
+/* ---- BOTTOM NAVIGATION ---- */
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    border-top: 1px solid #ddd;
+    display: flex;
+    z-index: 200;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+}
+.bottom-nav a {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 4px 6px;
+    color: #888;
+    text-decoration: none;
+    font-size: 11px;
+    transition: color 0.2s;
+}
+.bottom-nav a i { font-size: 20px; margin-bottom: 2px; }
+.bottom-nav a.active { color: var(--primary); }
+.bottom-nav a:hover { color: var(--primary); }
+
+/* ---- CARDS ---- */
+.card {
+    border: none;
+    border-radius: var(--border-radius);
+    box-shadow: var(--card-shadow);
+    margin-bottom: 14px;
+}
+.card-header {
+    border-radius: var(--border-radius) var(--border-radius) 0 0 !important;
+    font-weight: 600;
+    padding: 12px 16px;
+}
+
+/* ---- STAT CARDS ---- */
+.stat-card {
+    border-radius: var(--border-radius);
+    padding: 16px;
+    color: white;
+    text-align: center;
+    margin-bottom: 12px;
+    box-shadow: var(--card-shadow);
+}
+.stat-card .stat-value { font-size: 24px; font-weight: 700; }
+.stat-card .stat-label { font-size: 12px; opacity: 0.9; margin-top: 2px; }
+.stat-card i { font-size: 28px; opacity: 0.8; }
+
+.bg-orange { background: linear-gradient(135deg, #e67e22, #d35400); }
+.bg-green  { background: linear-gradient(135deg, #27ae60, #219a52); }
+.bg-red    { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+.bg-blue   { background: linear-gradient(135deg, #3498db, #2980b9); }
+.bg-purple { background: linear-gradient(135deg, #9b59b6, #8e44ad); }
+
+/* ---- FORMS ---- */
+.form-control, .form-select {
+    border-radius: 8px;
+    border: 1.5px solid #ddd;
+    padding: 10px 14px;
+    font-size: 15px;
+}
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(230,126,34,0.15);
+}
+label { font-weight: 600; font-size: 13px; color: #555; margin-bottom: 4px; }
+
+/* ---- BUTTONS ---- */
+.btn { border-radius: 8px; font-weight: 600; padding: 10px 18px; font-size: 14px; }
+.btn-primary { background: var(--primary); border-color: var(--primary); }
+.btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+.btn-success { background: var(--secondary); border-color: var(--secondary); }
+.btn-lg { padding: 14px 24px; font-size: 16px; }
+.btn-sm { padding: 6px 12px; font-size: 13px; }
+.btn-whatsapp { background: #25D366; border-color: #25D366; color: white; }
+.btn-whatsapp:hover { background: #128C7E; border-color: #128C7E; color: white; }
+
+/* ---- BADGES ---- */
+.badge { border-radius: 6px; font-size: 12px; padding: 4px 8px; }
+
+/* ---- TABLES ---- */
+.table { font-size: 14px; }
+.table th { font-weight: 700; color: #555; background: #f8f9fa; }
+.table td { vertical-align: middle; }
+
+/* ---- LIST ITEMS ---- */
+.person-card {
+    background: white;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.person-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: white;
+    flex-shrink: 0;
+}
+
+/* ---- DUE INDICATOR ---- */
+.due-progress { height: 6px; border-radius: 4px; background: #eee; margin-top: 4px; }
+.due-progress-bar { height: 6px; border-radius: 4px; transition: width 0.3s; }
+
+/* ---- BILLING / POS ---- */
+.cart-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #f0f0f0;
+}
+.menu-item-btn {
+    background: white;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+    margin-bottom: 8px;
+}
+.menu-item-btn:hover, .menu-item-btn:active {
+    border-color: var(--primary);
+    background: #fff7f0;
+}
+.menu-item-btn .item-name { font-weight: 600; font-size: 14px; }
+.menu-item-btn .item-price { color: var(--primary); font-size: 13px; font-weight: 700; }
+
+/* ---- LOGIN PAGE ---- */
+.login-wrapper {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #e67e22 0%, #d35400 50%, #2c3e50 100%);
+    padding: 20px;
+}
+.login-card {
+    background: white;
+    border-radius: 20px;
+    padding: 36px 28px;
+    width: 100%;
+    max-width: 380px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+}
+.login-logo { font-size: 48px; text-align: center; margin-bottom: 8px; }
+.login-title { text-align: center; font-weight: 800; font-size: 22px; color: var(--dark); }
+.login-subtitle { text-align: center; color: #888; font-size: 13px; margin-bottom: 24px; }
+
+/* ---- MODAL ---- */
+.modal-content { border-radius: var(--border-radius); border: none; }
+.modal-header { border-radius: var(--border-radius) var(--border-radius) 0 0; }
+
+/* ---- TOAST ---- */
+.toast-container { position: fixed; top: 70px; right: 12px; z-index: 9999; }
+
+/* ---- CANTEEN SELECTOR ---- */
+.canteen-pill {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 2px solid #ddd;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    margin: 4px;
+    transition: all 0.2s;
+    background: white;
+}
+.canteen-pill.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+}
+
+/* ---- RESPONSIVE TWEAKS ---- */
+@media (max-width: 576px) {
+    .stat-card .stat-value { font-size: 20px; }
+    body { font-size: 14px; }
+    .btn { padding: 9px 14px; }
+}
+
+/* ---- MISC ---- */
+.section-title { font-weight: 700; font-size: 16px; color: var(--dark); margin: 16px 0 10px; }
+.text-orange { color: var(--primary) !important; }
+.empty-state { text-align: center; padding: 40px 20px; color: #aaa; }
+.empty-state i { font-size: 48px; display: block; margin-bottom: 10px; }
+.page-content { padding: 14px; max-width: 600px; margin: 0 auto; }

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Dashboard - Canteen Manager</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- Top Header -->
+<div class="top-header">
+    <div>
+        <div style="font-size:12px;opacity:0.8;">Welcome back,</div>
+        <h5><i class="fas fa-utensils me-2"></i>Canteen Manager</h5>
+    </div>
+    <button class="btn btn-sm text-white" onclick="logout()" style="background:rgba(255,255,255,0.2);">
+        <i class="fas fa-sign-out-alt"></i>
+    </button>
+</div>
+
+<!-- Page Content -->
+<div class="page-content">
+
+    <!-- Today's Date -->
+    <div class="text-muted mb-3" style="font-size:13px;" id="todayDate"></div>
+
+    <!-- Stat Cards Row 1 -->
+    <div class="row g-2 mb-2">
+        <div class="col-6">
+            <div class="stat-card bg-orange">
+                <i class="fas fa-rupee-sign"></i>
+                <div class="stat-value" id="todaySales">₹0</div>
+                <div class="stat-label">Today's Sales</div>
+            </div>
+        </div>
+        <div class="col-6">
+            <div class="stat-card bg-red">
+                <i class="fas fa-exclamation-circle"></i>
+                <div class="stat-value" id="totalDue">₹0</div>
+                <div class="stat-label">Total Dues</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stat Cards Row 2 -->
+    <div class="row g-2 mb-3">
+        <div class="col-4">
+            <div class="stat-card bg-blue">
+                <i class="fas fa-store"></i>
+                <div class="stat-value" id="totalCanteens">0</div>
+                <div class="stat-label">Canteens</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="stat-card bg-green">
+                <i class="fas fa-chalkboard-teacher"></i>
+                <div class="stat-value" id="totalTeachers">0</div>
+                <div class="stat-label">Teachers</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="stat-card bg-purple">
+                <i class="fas fa-user-graduate"></i>
+                <div class="stat-value" id="totalStudents">0</div>
+                <div class="stat-label">Students</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Canteen-wise Sales Today -->
+    <div class="section-title"><i class="fas fa-chart-bar me-2 text-orange"></i>Today's Sales by Canteen</div>
+    <div id="canteenSalesCards"></div>
+
+    <!-- Quick Actions -->
+    <div class="section-title"><i class="fas fa-bolt me-2 text-orange"></i>Quick Actions</div>
+    <div class="row g-2 mb-3">
+        <div class="col-6">
+            <a href="/billing.html" class="btn btn-primary w-100 py-3">
+                <i class="fas fa-cash-register d-block mb-1" style="font-size:22px;"></i>New Order
+            </a>
+        </div>
+        <div class="col-6">
+            <a href="/dues.html" class="btn btn-danger w-100 py-3">
+                <i class="fas fa-file-invoice-dollar d-block mb-1" style="font-size:22px;"></i>View Dues
+            </a>
+        </div>
+        <div class="col-4">
+            <a href="/people.html" class="btn btn-success w-100 py-3">
+                <i class="fas fa-users d-block mb-1" style="font-size:20px;"></i>People
+            </a>
+        </div>
+        <div class="col-4">
+            <a href="/reports.html" class="btn btn-info w-100 py-3 text-white">
+                <i class="fas fa-chart-pie d-block mb-1" style="font-size:20px;"></i>Reports
+            </a>
+        </div>
+        <div class="col-4">
+            <a href="/canteens.html" class="btn w-100 py-3 text-white" style="background:#8e44ad;">
+                <i class="fas fa-store d-block mb-1" style="font-size:20px;"></i>Canteens
+            </a>
+        </div>
+    </div>
+
+    <!-- Top Defaulters -->
+    <div class="section-title"><i class="fas fa-exclamation-triangle me-2 text-orange"></i>Top Due Defaulters</div>
+    <div id="topDefaulters">
+        <div class="empty-state"><i class="fas fa-spinner fa-spin"></i></div>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="section-title"><i class="fas fa-history me-2 text-orange"></i>Recent Orders</div>
+    <div id="recentOrders">
+        <div class="empty-state"><i class="fas fa-spinner fa-spin"></i></div>
+    </div>
+
+</div>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav">
+    <a href="/dashboard.html" class="active"><i class="fas fa-home"></i>Home</a>
+    <a href="/billing.html"><i class="fas fa-cash-register"></i>Billing</a>
+    <a href="/dues.html"><i class="fas fa-file-invoice-dollar"></i>Dues</a>
+    <a href="/menu.html"><i class="fas fa-utensils"></i>Menu</a>
+    <a href="/people.html"><i class="fas fa-users"></i>People</a>
+</nav>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/config.js"></script>
+<script src="/js/auth-check.js"></script>
+<script>
+document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-IN', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+});
+
+async function loadDashboard() {
+    const res = await api.get('/reports/dashboard');
+    if (!res || !res.success) return;
+    const d = res.data;
+
+    document.getElementById('todaySales').textContent = formatCurrency(d.today_sales);
+    document.getElementById('totalDue').textContent = formatCurrency(d.total_due);
+    document.getElementById('totalTeachers').textContent = d.people.teachers || 0;
+    document.getElementById('totalStudents').textContent = d.people.students || 0;
+
+    // Canteen sales
+    const canteensRes = await api.get('/canteens');
+    document.getElementById('totalCanteens').textContent = canteensRes?.data?.length || 0;
+
+    const salesHtml = d.canteen_sales.map(c => `
+        <div class="card mb-2">
+            <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="fw-bold">${c.name}</div>
+                </div>
+                <div class="text-orange fw-bold fs-5">${formatCurrency(c.sales)}</div>
+            </div>
+        </div>
+    `).join('') || '<div class="empty-state"><i class="fas fa-store-slash"></i><br>No canteens yet</div>';
+    document.getElementById('canteenSalesCards').innerHTML = salesHtml;
+
+    // Top defaulters
+    if (d.top_defaulters.length) {
+        document.getElementById('topDefaulters').innerHTML = d.top_defaulters.map(p => `
+            <div class="person-card">
+                <div class="person-avatar" style="background:${p.type==='teacher'?'#e74c3c':'#3498db'}">
+                    ${p.name.charAt(0).toUpperCase()}
+                </div>
+                <div class="flex-grow-1">
+                    <div class="fw-bold">${p.name}</div>
+                    <div class="text-muted" style="font-size:12px;">${p.canteen_name}</div>
+                </div>
+                <div class="text-end">
+                    <div class="text-danger fw-bold">${formatCurrency(p.total_due)}</div>
+                    <button class="btn btn-whatsapp btn-sm mt-1" onclick="sendWhatsApp('${p.contact}','${p.name}',${p.total_due})">
+                        <i class="fab fa-whatsapp me-1"></i>Remind
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    } else {
+        document.getElementById('topDefaulters').innerHTML =
+            '<div class="empty-state"><i class="fas fa-check-circle text-success"></i><br>No pending dues!</div>';
+    }
+
+    // Recent orders
+    if (d.recent_orders.length) {
+        document.getElementById('recentOrders').innerHTML = `
+            <div class="card">
+                <div class="list-group list-group-flush">
+                    ${d.recent_orders.map(o => `
+                    <div class="list-group-item px-3 py-2">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <div class="fw-semibold">${o.person_name}</div>
+                                <div class="text-muted" style="font-size:12px;">${o.canteen_name} &bull; ${formatDateTime(o.created_at)}</div>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold">${formatCurrency(o.subtotal)}</div>
+                                <span class="badge ${o.payment_type==='cash'?'bg-success':'bg-warning text-dark'}">${o.payment_type.toUpperCase()}</span>
+                            </div>
+                        </div>
+                    </div>`).join('')}
+                </div>
+            </div>`;
+    } else {
+        document.getElementById('recentOrders').innerHTML =
+            '<div class="empty-state"><i class="fas fa-receipt"></i><br>No orders yet today</div>';
+    }
+}
+
+loadDashboard();
+</script>
+</body>
+</html>

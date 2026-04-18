@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Menu - Canteen Manager</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<div class="top-header">
+    <div class="d-flex align-items-center gap-2">
+        <a href="/dashboard.html" class="text-white me-1"><i class="fas fa-arrow-left"></i></a>
+        <h5 class="mb-0"><i class="fas fa-utensils me-2"></i>Menu Items</h5>
+    </div>
+    <button class="btn btn-sm text-white" style="background:rgba(255,255,255,0.2);" onclick="openAddModal()">
+        <i class="fas fa-plus"></i> Add
+    </button>
+</div>
+
+<div class="page-content">
+    <!-- Canteen Filter -->
+    <div class="mb-3">
+        <label class="mb-1">Filter by Canteen</label>
+        <select class="form-select" id="canteenFilter" onchange="loadMenu()">
+            <option value="">All Canteens</option>
+        </select>
+    </div>
+
+    <!-- Category Filter -->
+    <div id="categoryFilter" class="mb-3"></div>
+
+    <div id="menuList">
+        <div class="empty-state"><i class="fas fa-spinner fa-spin"></i></div>
+    </div>
+</div>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+    <a href="/dashboard.html"><i class="fas fa-home"></i>Home</a>
+    <a href="/billing.html"><i class="fas fa-cash-register"></i>Billing</a>
+    <a href="/dues.html"><i class="fas fa-file-invoice-dollar"></i>Dues</a>
+    <a href="/menu.html" class="active"><i class="fas fa-utensils"></i>Menu</a>
+    <a href="/people.html"><i class="fas fa-users"></i>People</a>
+</nav>
+
+<!-- Add/Edit Modal -->
+<div class="modal fade" id="menuModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background:var(--primary);color:white;">
+                <h5 class="modal-title" id="modalTitle">Add Menu Item</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editId">
+                <div class="mb-3">
+                    <label>Canteen *</label>
+                    <select class="form-select" id="mCanteen"></select>
+                </div>
+                <div class="mb-3">
+                    <label>Item Name *</label>
+                    <input type="text" class="form-control" id="mName" placeholder="e.g. Masala Chai">
+                </div>
+                <div class="mb-3">
+                    <label>Category</label>
+                    <select class="form-select" id="mCategory">
+                        <option>Beverages</option>
+                        <option>Breakfast</option>
+                        <option>Snacks</option>
+                        <option>Meals</option>
+                        <option>Desserts</option>
+                        <option>General</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label>Price (₹) *</label>
+                    <input type="number" class="form-control" id="mPrice" placeholder="0.00" min="0" step="0.50">
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="mAvailable" checked>
+                    <label class="form-check-label" for="mAvailable">Currently Available</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveItem()">
+                    <i class="fas fa-save me-1"></i> Save
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/config.js"></script>
+<script src="/js/auth-check.js"></script>
+<script>
+let allCanteens = [];
+let activeCategory = 'All';
+
+async function init() {
+    const res = await api.get('/canteens');
+    allCanteens = res?.data || [];
+    const filter = document.getElementById('canteenFilter');
+    const mCanteen = document.getElementById('mCanteen');
+    allCanteens.forEach(c => {
+        filter.add(new Option(c.name, c.id));
+        mCanteen.add(new Option(c.name, c.id));
+    });
+    // Check URL param
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('canteen')) filter.value = params.get('canteen');
+    loadMenu();
+}
+
+async function loadMenu() {
+    const canteenId = document.getElementById('canteenFilter').value;
+    const url = '/menu' + (canteenId ? `?canteen_id=${canteenId}` : '');
+    const res = await api.get(url);
+    const items = res?.data || [];
+
+    // Build category pills
+    const cats = ['All', ...new Set(items.map(i => i.category))];
+    document.getElementById('categoryFilter').innerHTML = cats.map(c =>
+        `<span class="canteen-pill ${c===activeCategory?'active':''}" onclick="filterCat('${c}')">${c}</span>`
+    ).join('');
+
+    renderMenu(items);
+}
+
+function filterCat(cat) {
+    activeCategory = cat;
+    loadMenu();
+}
+
+function renderMenu(items) {
+    const filtered = activeCategory === 'All' ? items : items.filter(i => i.category === activeCategory);
+    if (!filtered.length) {
+        document.getElementById('menuList').innerHTML =
+            '<div class="empty-state"><i class="fas fa-utensils"></i><br>No items found.</div>';
+        return;
+    }
+
+    // Group by category
+    const grouped = {};
+    filtered.forEach(i => {
+        if (!grouped[i.category]) grouped[i.category] = [];
+        grouped[i.category].push(i);
+    });
+
+    let html = '';
+    for (const [cat, catItems] of Object.entries(grouped)) {
+        html += `<div class="section-title">${cat}</div>`;
+        html += catItems.map(item => `
+            <div class="card mb-2">
+                <div class="card-body py-2 px-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-bold">${item.name}
+                                <span class="badge ${item.available ? 'bg-success' : 'bg-secondary'} ms-1" style="font-size:10px;">
+                                    ${item.available ? 'Available' : 'Out of Stock'}
+                                </span>
+                            </div>
+                            <div class="text-muted" style="font-size:12px;">${item.canteen_name}</div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-orange fw-bold fs-6">₹${parseFloat(item.price).toFixed(0)}</span>
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown">
+                                    <i class="fas fa-ellipsis-v"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><a class="dropdown-item" onclick="toggleAvail(${item.id})">
+                                        <i class="fas fa-toggle-on me-2"></i>Toggle Availability
+                                    </a></li>
+                                    <li><a class="dropdown-item" onclick="openEditModal(${JSON.stringify(item).replace(/"/g,'&quot;')})">
+                                        <i class="fas fa-edit me-2"></i>Edit
+                                    </a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item text-danger" onclick="deleteItem(${item.id},'${item.name}')">
+                                        <i class="fas fa-trash me-2"></i>Delete
+                                    </a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+    document.getElementById('menuList').innerHTML = html;
+}
+
+function openAddModal() {
+    document.getElementById('modalTitle').textContent = 'Add Menu Item';
+    document.getElementById('editId').value = '';
+    document.getElementById('mName').value = '';
+    document.getElementById('mPrice').value = '';
+    document.getElementById('mAvailable').checked = true;
+    const cf = document.getElementById('canteenFilter').value;
+    if (cf) document.getElementById('mCanteen').value = cf;
+    new bootstrap.Modal(document.getElementById('menuModal')).show();
+}
+
+function openEditModal(item) {
+    document.getElementById('modalTitle').textContent = 'Edit Menu Item';
+    document.getElementById('editId').value = item.id;
+    document.getElementById('mName').value = item.name;
+    document.getElementById('mCategory').value = item.category;
+    document.getElementById('mPrice').value = item.price;
+    document.getElementById('mAvailable').checked = !!item.available;
+    document.getElementById('mCanteen').value = item.canteen_id;
+    new bootstrap.Modal(document.getElementById('menuModal')).show();
+}
+
+async function saveItem() {
+    const id = document.getElementById('editId').value;
+    const body = {
+        canteen_id: document.getElementById('mCanteen').value,
+        name: document.getElementById('mName').value.trim(),
+        category: document.getElementById('mCategory').value,
+        price: parseFloat(document.getElementById('mPrice').value),
+        available: document.getElementById('mAvailable').checked ? 1 : 0
+    };
+    if (!body.canteen_id || !body.name || !body.price) {
+        showToast('Canteen, name and price are required.', 'danger'); return;
+    }
+    const res = id ? await api.put(`/menu/${id}`, body) : await api.post('/menu', body);
+    if (res?.success) {
+        showToast(res.message);
+        bootstrap.Modal.getInstance(document.getElementById('menuModal')).hide();
+        loadMenu();
+    } else showToast(res?.message || 'Error.', 'danger');
+}
+
+async function toggleAvail(id) {
+    const res = await api.patch(`/menu/${id}/toggle`);
+    if (res?.success) { showToast('Availability updated.'); loadMenu(); }
+    else showToast('Error.', 'danger');
+}
+
+async function deleteItem(id, name) {
+    if (!confirm(`Delete "${name}"?`)) return;
+    const res = await api.delete(`/menu/${id}`);
+    if (res?.success) { showToast(res.message); loadMenu(); }
+    else showToast(res?.message || 'Error.', 'danger');
+}
+
+init();
+</script>
+</body>
+</html>
